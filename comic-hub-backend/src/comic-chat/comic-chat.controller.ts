@@ -17,6 +17,6 @@ export class ComicChatController {
     keyPrefix: 'comic-chat',
   })
   send(@Body() request: ComicChatDto) {
-    return this.comicChat.reply(request.turns);
+    return this.comicChat.reply(request.turns, request.excludedSlugs ?? []);
   }
 }

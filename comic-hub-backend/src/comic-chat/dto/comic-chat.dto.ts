@@ -4,6 +4,8 @@ import {
   ArrayMinSize,
   IsArray,
   IsIn,
+  IsOptional,
+  MaxLength,
   IsString,
   Length,
   ValidateNested,
@@ -28,4 +30,11 @@ export class ComicChatDto {
   @ValidateNested({ each: true })
   @Type(() => ComicChatTurnDto)
   turns!: ComicChatTurnDto[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  @MaxLength(400, { each: true })
+  excludedSlugs?: string[];
 }

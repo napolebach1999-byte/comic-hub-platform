@@ -14,6 +14,8 @@ const replySchema = z.object({
     z.object({
       name: z.string(),
       slug: z.string(),
+      author: z.string(),
+      status: z.enum(["ONGOING", "COMPLETED", "HIATUS", "CANCELLED"]),
       thumbnail: z.string().nullable(),
       description: z.string().nullable(),
     }),
@@ -27,10 +29,13 @@ type Exchange = {
   answer: ChatReply;
 };
 
+const statusLabels = { ONGOING: "Đang ra", COMPLETED: "Hoàn thành", HIATUS: "Tạm dừng", CANCELLED: "Đã hủy" };
+
 const inputLimit = 600;
 
 export function ComicChat() {
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
+  const [excludedSlugs, setExcludedSlugs] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
   const [pendingClue, setPendingClue] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -51,11 +56,12 @@ export function ComicChat() {
     setError("");
     const turns = exchanges.slice(-4).flatMap(({ clue, answer }) => [
       { role: "user", content: clue },
-      { role: "assistant", content: answer.reply },
+      { role: "assistant", content: [answer.reply, ...answer.candidates.map((comic, i) => `${i + 1}. ${comic.name}`)].join("\n").slice(0, inputLimit) },
     ]);
 
     try {
       const answer = await clientApiPost("/comic-chat/messages", replySchema, {
+        excludedSlugs,
         turns: [...turns, { role: "user", content: clue }],
       });
       setExchanges((previous) => [...previous, { clue, answer }]);
@@ -74,6 +80,7 @@ export function ComicChat() {
 
   function resetChat() {
     setExchanges([]);
+    setExcludedSlugs([]);
     setDraft("");
     setError("");
     input.current?.focus();
@@ -138,11 +145,20 @@ export function ComicChat() {
                         )}
                         <span className="min-w-0 self-center">
                           <span className="block text-sm font-semibold">{comic.name}</span>
+                          <span className="block text-xs text-muted-foreground">{comic.author} · {statusLabels[comic.status]}</span>
                           {comic.description && (
                             <span className="line-clamp-2 text-sm text-muted-foreground">{comic.description}</span>
                           )}
                         </span>
                       </Link>
+                      <button type="button" disabled={Boolean(pendingClue) || excludedSlugs.includes(comic.slug)}
+                        className="my-1 px-2 text-xs text-muted-foreground underline disabled:no-underline"
+                        onClick={() => {
+                          setExcludedSlugs(previous => [...previous.slice(-49), comic.slug]);
+                          input.current?.focus();
+                        }}>
+                        {excludedSlugs.includes(comic.slug) ? "Đã loại khỏi lượt tìm tiếp" : "Không phải truyện này"}
+                      </button>
                     </li>
                   ))}
                 </ul>

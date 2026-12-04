@@ -313,3 +313,21 @@ GitHub Actions is used to check:
 ## 12. License / Disclaimer
 
 This project is for educational and portfolio purposes. Please review legal, copyright, payment, and privacy requirements before using it in production.
+
+
+### Tìm truyện quên tên
+
+Mở `/hoi-ai` để tìm bằng hội thoại tiếng Việt. Trong môi trường backend đặt
+`OPENAI_API_KEY` và `COMIC_CHAT_MODEL` (ví dụ `gpt-4.1-mini`).
+Nội dung các lượt chat gần nhất được gửi tới OpenAI để rút manh mối.
+Tên, thể loại và giới thiệu công khai của truyện được gửi để tạo embedding.
+
+Dùng PostgreSQL 15 có pgvector như trong Docker Compose. Với database có sẵn,
+sao lưu trước khi đổi image và giữ volume dữ liệu. Khởi động lại PostgreSQL,
+chạy `npx prisma migrate deploy` và `npx prisma generate` trong
+`comic-hub-backend`, rồi khởi động backend và frontend như bình thường.
+Backend tự lập chỉ mục theo lô 16 truyện bằng `text-embedding-3-small` (512 chiều)
+và kiểm tra thay đổi mỗi phút. Tìm kiếm từ khóa theo manh mối hoạt động trong lúc
+lập chỉ mục hoặc khi dịch vụ embedding gián đoạn. Ngưỡng cosine ban đầu là 0,4.
+
+Với Compose phát triển, đặt `POSTGRES_PASSWORD` và `MINIO_ROOT_PASSWORD` trong môi trường Compose, khớp với thông tin đăng nhập của volume đang dùng.

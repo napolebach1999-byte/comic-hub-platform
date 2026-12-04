@@ -335,7 +335,15 @@ model RefreshToken {
 // COMIC
 //////////////////////////////////////////////////
 
+model ComicEmbedding {
+  comicId Int @id
+  comic Comic @relation(fields: [comicId], references: [id], onDelete: Cascade)
+  fingerprint String
+  embedding Unsupported("vector(512)")
+}
+
 model Comic {
+  searchEmbedding ComicEmbedding?
   id          Int     @id @default(autoincrement())
   name        String
   slug        String  @unique

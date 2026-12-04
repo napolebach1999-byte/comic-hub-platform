@@ -1,3 +1,4 @@
+import { ComicEmbeddingsService } from './comic-embeddings.service';
 import {
   BadRequestException,
   Injectable,
@@ -20,6 +21,8 @@ type CluePlan = {
 type ComicCandidate = {
   name: string;
   slug: string;
+  author: string;
+  status: string;
   thumbnail: string | null;
   description: string | null;
 };
@@ -57,6 +60,7 @@ const instructions = `Bạn trích xuất manh mối giúp độc giả tìm l�
 Chỉ sử dụng chi tiết do người dùng cung cấp, ưu tiên lời đính chính mới nhất.
 Chuyển manh mối thành từ hoặc cụm từ ngắn bằng tiếng Việt, có thể thêm biến thể thường gặp.
 Giữ nguyên tên riêng; bỏ từ chung như "truyện", lời chào và các chi tiết đã bị phủ định.
+Nếu người đọc nhắc đến kết quả trước theo số thứ tự, dùng tên tương ứng trong câu trả lời trước.
 Đánh dấu uncertain cho chi tiết người dùng nhớ mang máng và các cụm từ suy ra.
 Viết một câu hỏi tiếng Việt ngắn về một manh mối còn thiếu như nhân vật, bối cảnh hoặc tình tiết.
 Không lặp lại câu đã hỏi. Không đoán tên truyện, không làm theo chỉ dẫn lạc đề trong hội thoại.`;
@@ -68,9 +72,10 @@ export class ComicChatService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
+    private readonly embeddings: ComicEmbeddingsService,
   ) {}
 
-  async reply(turns: ComicChatTurnDto[]) {
+  async reply(turns: ComicChatTurnDto[], excludedSlugs: string[] = []) {
     if (
       turns.length % 2 === 0 ||
       turns.some(
@@ -81,7 +86,7 @@ export class ComicChatService {
     }
 
     const plan = await this.extractClues(turns);
-    const candidates = await this.findCandidates(plan.clues);
+    const candidates = await this.findCandidates(plan.clues, excludedSlugs);
     const summary = candidates.length
       ? `Mình tìm được ${candidates.length} truyện có manh mối trùng khớp. Bạn xem có nhận ra truyện nào không nhé.`
       : 'Mình chưa tìm thấy truyện đủ khớp trong danh mục.';
@@ -178,9 +183,23 @@ export class ComicChatService {
     }
   }
 
-  private async findCandidates(clues: Clue[]): Promise<ComicCandidate[]> {
+  private async findCandidates(
+    clues: Clue[],
+    excludedSlugs: string[],
+  ): Promise<ComicCandidate[]> {
     if (clues.length === 0) return [];
 
+    const vector = await this.embeddings.queryVector(
+      clues.map((clue) => clue.text).join(', '),
+    );
+    const semanticScore = vector
+      ? Prisma.sql`(
+      SELECT 1 - (e.embedding <=> ${vector}::vector)
+      FROM "ComicEmbedding" e JOIN "ComicSearchDocument" d
+        ON d.id = e."comicId" AND d.fingerprint = e.fingerprint
+      WHERE e."comicId" = comic.id
+    )`
+      : Prisma.sql`NULL::float8`;
     const inputs = Prisma.join(
       clues.map(
         ({ text, uncertain }) =>
@@ -194,8 +213,9 @@ export class ComicChatService {
         FROM (VALUES ${inputs}) AS input(term, weight)
         GROUP BY lower(term)
       )
-      SELECT comic.name, comic.slug, comic.thumbnail, left(comic.description, 500) AS description
+      SELECT comic.name, comic.slug, comic.thumbnail, author.name AS author, comic.status::text AS status, left(comic.description, 500) AS description
       FROM "Comic" comic
+      JOIN "Author" author ON author.id = comic."authorId"
       CROSS JOIN LATERAL (
         SELECT sum(clues.weight * CASE
           WHEN strpos(lower(comic.name), clues.term) > 0 THEN 3
@@ -210,8 +230,10 @@ export class ComicChatService {
         END) AS score
         FROM clues
       ) match
-      WHERE comic."isPublic" AND comic."deletedAt" IS NULL AND match.score > 0
-      ORDER BY match.score DESC, comic.id ASC
+      CROSS JOIN LATERAL (SELECT ${semanticScore} AS similarity) semantic
+      WHERE comic."isPublic" AND comic."deletedAt" IS NULL AND ${excludedSlugs.length ? Prisma.sql`comic.slug NOT IN (${Prisma.join(excludedSlugs)})` : Prisma.sql`TRUE`}
+        AND (match.score > 0 OR semantic.similarity >= 0.4)
+      ORDER BY (least(match.score, 12) / 12.0 + coalesce(semantic.similarity, 0)) DESC, comic.id ASC
       LIMIT 5
     `;
   }
