@@ -19,6 +19,7 @@ import { AuthorsModule } from './authors/authors.module';
 import { CategoriesModule } from './categories/categories.module';
 import { CommentsModule } from './comments/comments.module';
 import { ContactTicketsModule } from './contact-tickets/contact-tickets.module';
+import { ComicChatModule } from './comic-chat/comic-chat.module';
 import { ComicsModule } from './comics/comics.module';
 import { FollowsModule } from './follows/follows.module';
 import { HealthModule } from './health/health.module';
@@ -53,6 +54,7 @@ import { RecommendationsModule } from './recommendations/recommendations.module'
     CommentsModule,
     ContactTicketsModule,
     SearchModule,
+    ComicChatModule,
     CategoriesModule,
     AuthorsModule,
     AnnouncementsModule,

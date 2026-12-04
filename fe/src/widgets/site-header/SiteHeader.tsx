@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import {
   Menu,
+  MessageCircle,
   Search,
   X,
   User,
@@ -139,6 +140,15 @@ export function SiteHeader() {
 
         {/* Right Section: Search & Actions */}
         <div className="flex items-center gap-3">
+          <Link
+            href="/hoi-ai"
+            prefetch={false}
+            aria-label="Tìm truyện quên tên"
+            title="Tìm truyện quên tên"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border hover:bg-muted"
+          >
+            <MessageCircle className="size-4" aria-hidden="true" />
+          </Link>
           {/* Desktop Search */}
           <form onSubmit={handleSubmit} className="relative hidden sm:block w-48 md:w-64 lg:w-72">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />

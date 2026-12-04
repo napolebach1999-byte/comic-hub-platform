@@ -64,6 +64,8 @@ export const envValidationSchema = Joi.object({
   SENTRY_TRACES_SAMPLE_RATE: Joi.number().min(0).max(1).default(0.1),
   SENTRY_PROFILES_SAMPLE_RATE: Joi.number().min(0).max(1).default(0),
   APP_VERSION: Joi.string().default('local'),
+  OPENAI_API_KEY: Joi.string().trim().allow('').optional(),
+  COMIC_CHAT_MODEL: Joi.string().trim().allow('').optional(),
   PAYOS_CLIENT_ID: Joi.string().allow('').optional(),
   PAYOS_API_KEY: Joi.string().allow('').optional(),
   PAYOS_CHECKSUM_KEY: Joi.string().allow('').optional(),
