@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { MessageCircle, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { MessageCircle } from "lucide-react";
 import { ComicChat } from "./ComicChat";
 
 export function ComicChatBubble() {
@@ -9,32 +9,51 @@ export function ComicChatBubble() {
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
 
+  const closeChat = useCallback(() => {
+    setOpen(false);
+    requestAnimationFrame(() => trigger.current?.focus());
+  }, []);
+
   useEffect(() => {
     if (!open) return;
     panel.current?.focus();
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        setOpen(false);
-        trigger.current?.focus();
+        closeChat();
       }
     }
     document.addEventListener("keydown", closeOnEscape);
     return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [open]);
+  }, [closeChat, open]);
 
   return (
-    <aside className="fixed right-3 bottom-[max(.75rem,env(safe-area-inset-bottom))] z-50 flex flex-col items-end gap-2 sm:right-6 sm:bottom-6">
-      <div id="home-comic-chat" ref={panel} hidden={!open} tabIndex={-1}
-        role="dialog" aria-label="Tìm truyện quên tên"
-        className="w-[min(26rem,calc(100vw-1.5rem))] rounded-2xl shadow-2xl outline-none">
-        <ComicChat compact />
+    <aside className="fixed right-3 bottom-[max(.75rem,env(safe-area-inset-bottom))] z-60 sm:right-8 sm:bottom-8">
+      <div
+        id="home-comic-chat"
+        ref={panel}
+        hidden={!open}
+        tabIndex={-1}
+        role="dialog"
+        aria-label="Trợ lý tìm truyện"
+        className="w-[min(29rem,calc(100vw-1.5rem))] rounded-2xl shadow-[0_18px_54px_-16px_rgba(47,16,28,.36)] outline-none"
+      >
+        <ComicChat onClose={closeChat} />
       </div>
-      <button type="button" ref={trigger} aria-expanded={open} aria-controls="home-comic-chat"
-        aria-label={open ? "Đóng chat tìm truyện" : "Mở chat tìm truyện"}
-        onClick={() => setOpen(!open)}
-        className="grid size-13 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2">
-        {open ? <X aria-hidden="true" /> : <MessageCircle aria-hidden="true" />}
-      </button>
+      <div hidden={open}>
+        <button
+          type="button"
+          ref={trigger}
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          aria-controls="home-comic-chat"
+          aria-label="Mở chat tìm truyện"
+          title="Mở chat tìm truyện"
+          onClick={() => setOpen(true)}
+          className="grid size-14 place-items-center rounded-full bg-[#922044] text-white shadow-lg shadow-rose-950/25 transition-colors hover:bg-[#771735] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <MessageCircle className="size-6" aria-hidden="true" />
+        </button>
+      </div>
     </aside>
   );
 }

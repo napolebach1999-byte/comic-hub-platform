@@ -2,8 +2,8 @@
 
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowUp, BookOpen, RotateCcw } from "lucide-react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { BookOpen, Bot, Send, Trash2, X } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { clientApiPost } from "@/shared/api/client-api";
@@ -25,6 +25,7 @@ const replySchema = z.object({
 type ChatReply = z.infer<typeof replySchema>;
 
 type Exchange = {
+  id: number;
   clue: string;
   answer: ChatReply;
 };
@@ -32,8 +33,10 @@ type Exchange = {
 const statusLabels = { ONGOING: "Đang ra", COMPLETED: "Hoàn thành", HIATUS: "Tạm dừng", CANCELLED: "Đã hủy" };
 
 const inputLimit = 600;
+const headerAction = "size-10 shrink-0 rounded-lg text-white hover:bg-white/15 hover:text-white focus-visible:ring-white";
 
-export function ComicChat({ compact = false }: { compact?: boolean }) {
+export function ComicChat({ onClose }: { onClose?: () => void }) {
+  const inputId = useId();
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [excludedSlugs, setExcludedSlugs] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
@@ -41,6 +44,9 @@ export function ComicChat({ compact = false }: { compact?: boolean }) {
   const [error, setError] = useState("");
   const scrollArea = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const nextExchangeId = useRef(0);
+  const empty = exchanges.length === 0 && !pendingClue && !error;
+  const Title = onClose ? "h2" : "h1";
 
   useEffect(() => {
     const area = scrollArea.current;
@@ -64,7 +70,8 @@ export function ComicChat({ compact = false }: { compact?: boolean }) {
         excludedSlugs,
         turns: [...turns, { role: "user", content: clue }],
       });
-      setExchanges((previous) => [...previous, { clue, answer }]);
+      const exchange = { id: nextExchangeId.current++, clue, answer };
+      setExchanges((previous) => [...previous, exchange]);
       setDraft("");
     } catch (error) {
       setError(
@@ -86,45 +93,77 @@ export function ComicChat({ compact = false }: { compact?: boolean }) {
     input.current?.focus();
   }
 
+  function handleInputKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      event.currentTarget.form?.requestSubmit();
+    }
+  }
+
   return (
-    <section className={`mx-auto flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground ${compact ? "h-[min(36rem,calc(100dvh-6rem))]" : ""}`}>
-      <header className="flex items-center justify-between gap-3 border-b px-4 py-4 sm:px-6">
-        <h1 className="text-lg font-semibold sm:text-xl">Tìm truyện quên tên</h1>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={resetChat}
-          disabled={Boolean(pendingClue)}
-        >
-          <RotateCcw aria-hidden="true" />
-          Chat mới
-        </Button>
+    <section className={`mx-auto flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl border bg-card [font-family:var(--font-geist-sans,system-ui),sans-serif] text-card-foreground ${onClose ? "h-[min(42rem,calc(100dvh-1.5rem-env(safe-area-inset-bottom)))] sm:h-[min(42rem,calc(100dvh-4rem))]" : ""}`}>
+      <header className="flex shrink-0 items-center gap-3 bg-linear-to-r from-[#761733] to-[#a3294a] px-4 py-3.5 text-white">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/15">
+          <Bot aria-hidden="true" className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <Title className="text-base leading-tight font-semibold">Trợ lý tìm truyện</Title>
+          <p className="mt-0.5 text-xs text-rose-100">Tìm truyện bằng mô tả</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-0.5">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Xóa hội thoại"
+            title="Xóa hội thoại"
+            className={headerAction}
+            onClick={resetChat}
+            disabled={Boolean(pendingClue) || (empty && !draft)}
+          >
+            <Trash2 aria-hidden="true" />
+          </Button>
+          {onClose && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Đóng chat"
+              title="Đóng chat"
+              className={headerAction}
+              onClick={onClose}
+            >
+              <X aria-hidden="true" />
+            </Button>
+          )}
+        </div>
       </header>
 
       <div
         ref={scrollArea}
         role="log"
         aria-label="Cuộc trò chuyện tìm truyện"
-        className={`space-y-6 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 ${compact ? "min-h-0 flex-1" : "h-[min(57vh,40rem)] min-h-64"}`}
+        className={`space-y-5 overflow-y-auto overscroll-contain bg-muted/25 px-4 py-5 sm:px-5 ${onClose ? "min-h-0 flex-1" : "h-[min(57vh,40rem)] min-h-64"}`}
       >
-        {exchanges.length === 0 && !pendingClue && (
-          <div className="mx-auto flex h-full max-w-sm flex-col items-center justify-center gap-3 text-center">
-            <BookOpen aria-hidden="true" className="size-8 text-primary" />
-            <p className="font-medium">Bạn còn nhớ chi tiết nào về truyện?</p>
-            <p className="text-sm text-muted-foreground">
-              Hãy kể về nhân vật, bối cảnh hoặc một cảnh bạn còn nhớ.
+        {empty && (
+          <div className="mx-auto max-w-xs pt-7 text-center sm:pt-10">
+            <span className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200">
+              <Bot aria-hidden="true" className="size-7" />
+            </span>
+            <p className="font-semibold">Bạn còn nhớ gì về truyện?</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Kể mình nghe về nhân vật, bối cảnh hoặc một tình tiết bạn nhớ.
             </p>
           </div>
         )}
 
-        {exchanges.map(({ clue, answer }, index) => (
-          <div key={index} className="space-y-4">
-            <p className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-2xl bg-muted px-4 py-3 text-sm">
+        {exchanges.map(({ id, clue, answer }) => (
+          <div key={id} className="space-y-3">
+            <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-[#922044] px-3.5 py-2.5 text-sm break-words whitespace-pre-wrap text-white">
               <span className="sr-only">Bạn. </span>{clue}
             </p>
             <div className="max-w-xl space-y-3">
-              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
+              <p className="w-fit rounded-2xl rounded-tl-sm border bg-card px-3.5 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap">
                 <span className="sr-only">Trợ lý. </span>{answer.reply}
               </p>
               {answer.candidates.length > 0 && (
@@ -134,7 +173,7 @@ export function ComicChat({ compact = false }: { compact?: boolean }) {
                       <Link
                         href={`/truyen/${encodeURIComponent(comic.slug)}`}
                         prefetch={false}
-                        className="flex gap-3 rounded-xl border p-2 hover:bg-muted"
+                        className="flex gap-3 rounded-xl border bg-card p-2 transition-colors hover:border-primary/40"
                       >
                         {comic.thumbnail ? (
                           <img src={comic.thumbnail} alt="" loading="lazy" className="h-16 w-12 rounded object-cover" />
@@ -169,37 +208,47 @@ export function ComicChat({ compact = false }: { compact?: boolean }) {
 
         {pendingClue && (
           <div className="space-y-3">
-            <p className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-2xl bg-muted px-4 py-3 text-sm">
+            <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-[#922044] px-3.5 py-2.5 text-sm break-words whitespace-pre-wrap text-white">
               {pendingClue}
             </p>
             <p role="status" className="text-sm text-muted-foreground">Đang tìm truyện…</p>
           </div>
         )}
 
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && (
+          <div className="rounded-xl border bg-card p-3 text-sm">
+            <p role="alert" className="text-destructive">{error}</p>
+            <Link href="/tim-kiem" className="mt-2 inline-block font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground">
+              Tìm truyện theo tên
+            </Link>
+          </div>
+        )}
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-3 border-t p-4">
-        <div className="flex items-end gap-2 rounded-xl border p-2 focus-within:ring-2 focus-within:ring-ring">
-          <label htmlFor="comic-clue" className="sr-only">Manh mối về truyện</label>
+      <form onSubmit={handleSubmit} className="shrink-0 space-y-2 border-t bg-card p-3">
+        <div className="flex items-end gap-2">
+          <label htmlFor={inputId} className="sr-only">Manh mối về truyện</label>
           <textarea
             ref={input}
-            id="comic-clue"
+            id={inputId}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={handleInputKeyDown}
             maxLength={inputLimit}
             readOnly={Boolean(pendingClue)}
-            placeholder="Ví dụ: Mình nhớ nhân vật chính phải vượt qua từng tầng của một tòa tháp…"
-            rows={2}
-            className="min-h-10 w-full resize-none bg-transparent p-2 text-sm outline-none"
+            placeholder="Nhập manh mối về truyện…"
+            rows={1}
+            className="field-sizing-content min-h-11 max-h-28 min-w-0 flex-1 resize-none rounded-lg border bg-background px-3 py-2.5 text-base outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring sm:text-sm"
           />
-          <Button type="submit" size="icon" aria-label="Gửi manh mối" disabled={!draft.trim() || Boolean(pendingClue)}>
-            <ArrowUp aria-hidden="true" />
+          <Button type="submit" size="icon" aria-label="Gửi manh mối" disabled={!draft.trim() || Boolean(pendingClue)} className="size-11 shrink-0 rounded-lg bg-[#922044] text-white hover:bg-[#771735]">
+            <Send aria-hidden="true" />
           </Button>
         </div>
-        <Link href="/tim-kiem" className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-          Tìm truyện theo tên
-        </Link>
+        {!onClose && !error && (
+          <Link href="/tim-kiem" className="inline-block text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
+            Tìm truyện theo tên
+          </Link>
+        )}
       </form>
     </section>
   );
