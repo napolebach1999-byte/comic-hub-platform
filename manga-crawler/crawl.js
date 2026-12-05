@@ -379,6 +379,7 @@ async function autoCrawlUploadAndSave(mangaUrl) {
 
           imageCounter++;
         } catch (error) {
+          process.exitCode = 1;
           console.log(`\n❌ Lỗi upload page ${paddedPage}:`, error.message);
         }
       }
@@ -387,6 +388,7 @@ async function autoCrawlUploadAndSave(mangaUrl) {
       console.log(`💾 Đã lưu URL ảnh vào DB cho chapterId=${dbChapter.id}`);
     }
   } catch (error) {
+    process.exitCode = 1;
     console.error('\n❌ Lỗi hệ thống:', error);
   } finally {
     await browser.close();

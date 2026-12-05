@@ -10,8 +10,8 @@ export function ComicGrid({ comics }: ComicGridProps) {
   if (comics.length === 0) {
     return (
       <EmptyState
-        title="Khong co truyen de hien thi"
-        description="Thu thay doi bo loc hoac quay lai sau khi co noi dung moi."
+        title="Chưa có truyện để hiển thị"
+        description="Bạn có thể đổi bộ lọc hoặc quay lại khi có truyện mới."
       />
     );
   }

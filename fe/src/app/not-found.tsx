@@ -5,11 +5,11 @@ import { ErrorState } from "@/shared/ui";
 export default function NotFound() {
   return (
     <ErrorState
-      title="Khong tim thay noi dung"
-      message="Trang ban can khong ton tai hoac da bi xoa."
+      title="Không tìm thấy nội dung"
+      message="Trang bạn cần tìm không tồn tại hoặc đã bị gỡ."
       action={
         <Button asChild>
-          <Link href="/">Ve trang chu</Link>
+          <Link href="/">Về trang chủ</Link>
         </Button>
       }
     />

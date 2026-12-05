@@ -8,8 +8,8 @@ type ErrorStateProps = {
 
 export function ErrorState({
   action,
-  message = "Da co loi xay ra. Vui long thu lai.",
-  title = "Khong tai duoc du lieu",
+  message = "Đã xảy ra lỗi. Vui lòng thử lại.",
+  title = "Không tải được dữ liệu",
 }: ErrorStateProps) {
   return (
     <div className="rounded-lg border bg-card p-8 text-center shadow-sm">

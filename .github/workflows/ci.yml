@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - "feat/**"
       - "feature/**"
       - "refactor/**"
       - "fix/**"
@@ -118,6 +119,10 @@ jobs:
       - name: Test backend
         working-directory: comic-hub-backend
         run: npm test
+
+      - name: Run integration tests against PostgreSQL
+        working-directory: comic-hub-backend
+        run: npm run test:e2e -- --runInBand
 
       - name: Check backend has no any
         working-directory: comic-hub-backend

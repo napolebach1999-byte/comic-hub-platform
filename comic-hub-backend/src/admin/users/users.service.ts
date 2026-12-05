@@ -1,3 +1,4 @@
+import { lockWallet } from '../../prisma/lock-wallet';
 import {
   BadRequestException,
   ForbiddenException,
@@ -76,20 +77,7 @@ export class UsersService {
 
   async adjustCoin(id: number, dto: AdjustUserCoinDto) {
     return this.prisma.$transaction(async (tx) => {
-      const user = await tx.user.findUnique({
-        where: {
-          id,
-        },
-        select: {
-          id: true,
-          coin: true,
-        },
-      });
-
-      if (!user) {
-        throw new NotFoundException('User not found');
-      }
-
+      const user = await lockWallet(tx, id);
       const balanceBefore = user.coin;
       const balanceAfter = balanceBefore + dto.amount;
 

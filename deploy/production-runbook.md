@@ -26,6 +26,8 @@ Nguyen tac:
 
 ## 2. Env Production Cho Docker
 
+Đặt `POSTGRES_PASSWORD` trong môi trường chạy Compose hoặc tệp `.env` ở thư mục gốc. Giá trị phải khớp với mật khẩu trong `DATABASE_URL` và mật khẩu hiện tại của volume PostgreSQL.
+
 ### A. Backend `.env.production`
 
 File:
@@ -162,10 +164,10 @@ Linux/macOS:
 export APP_VERSION=v1.0.0
 ```
 
-Kiem tra compose da nhan image tag:
+Kiểm tra các image và tag mà Compose sẽ dùng:
 
 ```bash
-docker compose -f docker-compose.prod.yml config
+docker compose -f docker-compose.prod.yml config --images
 ```
 
 Sau deploy, kiem tra:

@@ -32,6 +32,11 @@ type Exchange = {
 
 const statusLabels = { ONGOING: "Đang ra", COMPLETED: "Hoàn thành", HIATUS: "Tạm dừng", CANCELLED: "Đã hủy" };
 
+const starterPrompts = [
+  "Gợi ý truyện đang hot",
+  "Tìm truyện hành động đã hoàn thành",
+  "Có truyện nào mới cập nhật?",
+];
 const inputLimit = 600;
 const headerAction = "size-10 shrink-0 rounded-lg text-white hover:bg-white/15 hover:text-white focus-visible:ring-white";
 
@@ -53,16 +58,20 @@ export function ComicChat({ onClose }: { onClose?: () => void }) {
     if (area) area.scrollTop = area.scrollHeight;
   }, [exchanges, pendingClue, error]);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const clue = draft.trim();
+    void sendMessage(draft.trim());
+  }
+
+  async function sendMessage(clue: string) {
     if (!clue || pendingClue) return;
 
+    setDraft(clue);
     setPendingClue(clue);
     setError("");
     const turns = exchanges.slice(-4).flatMap(({ clue, answer }) => [
       { role: "user", content: clue },
-      { role: "assistant", content: [answer.reply, ...answer.candidates.map((comic, i) => `${i + 1}. ${comic.name}`)].join("\n").slice(0, inputLimit) },
+      { role: "assistant", content: [...answer.candidates.map((comic, i) => `${i + 1}. ${comic.name.slice(0, 70)}`), answer.reply].join("\n").slice(0, inputLimit) },
     ]);
 
     try {
@@ -101,14 +110,14 @@ export function ComicChat({ onClose }: { onClose?: () => void }) {
   }
 
   return (
-    <section className={`mx-auto flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl border bg-card [font-family:var(--font-geist-sans,system-ui),sans-serif] text-card-foreground ${onClose ? "h-[min(42rem,calc(100dvh-1.5rem-env(safe-area-inset-bottom)))] sm:h-[min(42rem,calc(100dvh-4rem))]" : ""}`}>
+    <section className={`mx-auto flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground ${onClose ? "h-[min(42rem,calc(100dvh-1.5rem-env(safe-area-inset-bottom)))] sm:h-[min(42rem,calc(100dvh-4rem))]" : ""}`}>
       <header className="flex shrink-0 items-center gap-3 bg-linear-to-r from-[#761733] to-[#a3294a] px-4 py-3.5 text-white">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/15">
           <Bot aria-hidden="true" className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
           <Title className="text-base leading-tight font-semibold">Trợ lý tìm truyện</Title>
-          <p className="mt-0.5 text-xs text-rose-100">Tìm truyện bằng mô tả</p>
+          <p className="mt-0.5 text-xs text-rose-100">Tìm và khám phá truyện</p>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
           <Button
@@ -150,10 +159,19 @@ export function ComicChat({ onClose }: { onClose?: () => void }) {
             <span className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200">
               <Bot aria-hidden="true" className="size-7" />
             </span>
-            <p className="font-semibold">Bạn còn nhớ gì về truyện?</p>
+            <p className="font-semibold">Hôm nay bạn muốn đọc gì?</p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Kể mình nghe về nhân vật, bối cảnh hoặc một tình tiết bạn nhớ.
+              Kể mình nghe về một truyện bạn quên tên, hoặc chọn điều bạn muốn khám phá.
             </p>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              {starterPrompts.map((prompt) => (
+                <button key={prompt} type="button" disabled={Boolean(draft)}
+                  className="rounded-full border bg-card px-3 py-2 text-sm transition-colors hover:border-primary hover:text-primary disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-ring"
+                  onClick={() => void sendMessage(prompt)}>
+                  {prompt}
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
@@ -236,7 +254,7 @@ export function ComicChat({ onClose }: { onClose?: () => void }) {
             onKeyDown={handleInputKeyDown}
             maxLength={inputLimit}
             readOnly={Boolean(pendingClue)}
-            placeholder="Nhập manh mối về truyện…"
+            placeholder="Hỏi về truyện bạn muốn đọc…"
             rows={1}
             className="field-sizing-content min-h-11 max-h-28 min-w-0 flex-1 resize-none rounded-lg border bg-background px-3 py-2.5 text-base outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring sm:text-sm"
           />
