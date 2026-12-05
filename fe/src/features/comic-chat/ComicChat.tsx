@@ -33,7 +33,7 @@ const statusLabels = { ONGOING: "Đang ra", COMPLETED: "Hoàn thành", HIATUS: "
 
 const inputLimit = 600;
 
-export function ComicChat() {
+export function ComicChat({ compact = false }: { compact?: boolean }) {
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [excludedSlugs, setExcludedSlugs] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
@@ -87,7 +87,7 @@ export function ComicChat() {
   }
 
   return (
-    <section className="mx-auto flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground">
+    <section className={`mx-auto flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground ${compact ? "h-[min(36rem,calc(100dvh-6rem))]" : ""}`}>
       <header className="flex items-center justify-between gap-3 border-b px-4 py-4 sm:px-6">
         <h1 className="text-lg font-semibold sm:text-xl">Tìm truyện quên tên</h1>
         <Button
@@ -106,7 +106,7 @@ export function ComicChat() {
         ref={scrollArea}
         role="log"
         aria-label="Cuộc trò chuyện tìm truyện"
-        className="h-[min(57vh,40rem)] min-h-64 space-y-6 overflow-y-auto px-4 py-5 sm:px-6"
+        className={`space-y-6 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 ${compact ? "min-h-0 flex-1" : "h-[min(57vh,40rem)] min-h-64"}`}
       >
         {exchanges.length === 0 && !pendingClue && (
           <div className="mx-auto flex h-full max-w-sm flex-col items-center justify-center gap-3 text-center">

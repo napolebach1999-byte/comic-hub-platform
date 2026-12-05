@@ -1,3 +1,4 @@
+import { ComicChatBubble } from "@/features/comic-chat/ComicChatBubble";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CategoryCloud, getCategories } from "@/features/categories";
@@ -55,6 +56,7 @@ export default async function HomePage() {
 
   return (
     <div className="-mx-4 -my-6 bg-background px-4 py-6 text-foreground">
+      <ComicChatBubble />
       <div className="mx-auto max-w-7xl space-y-10">
         {/* Banner Carousel */}
         <HeroImageCarousel comics={heroComics} />

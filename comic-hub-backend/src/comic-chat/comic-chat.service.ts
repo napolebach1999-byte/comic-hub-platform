@@ -95,8 +95,11 @@ export class ComicChatService {
   }
 
   private async extractClues(turns: ComicChatTurnDto[]): Promise<CluePlan> {
-    const apiKey = this.config.get<string>('OPENAI_API_KEY');
-    const model = this.config.get<string>('COMIC_CHAT_MODEL');
+    const groqKey = this.config.get<string>('GROQ_API_KEY');
+    const apiKey = groqKey || this.config.get<string>('OPENAI_API_KEY');
+    const model = groqKey
+      ? this.config.get<string>('GROQ_CHAT_MODEL') || 'openai/gpt-oss-20b'
+      : this.config.get<string>('COMIC_CHAT_MODEL');
     if (!apiKey || !model) {
       throw new ServiceUnavailableException(
         'Trợ lý tìm truyện chưa được cấu hình. Bạn vẫn có thể tìm theo tên.',
@@ -104,47 +107,57 @@ export class ComicChatService {
     }
 
     try {
-      const response = await fetch('https://api.openai.com/v1/responses', {
+      const format = {
+        name: 'comic_search_clues',
+        strict: true,
+        schema: {
+          type: 'object',
+          properties: {
+            clues: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  text: { type: 'string' },
+                  uncertain: { type: 'boolean' },
+                },
+                required: ['text', 'uncertain'],
+                additionalProperties: false,
+              },
+            },
+            question: { type: 'string' },
+          },
+          required: ['clues', 'question'],
+          additionalProperties: false,
+        },
+      };
+      const messages = turns.map(({ role, content }) => ({ role, content }));
+      const endpoint = groqKey
+        ? 'https://api.groq.com/openai/v1/chat/completions'
+        : 'https://api.openai.com/v1/responses';
+      const body = groqKey
+        ? {
+            model,
+            messages: [{ role: 'system', content: instructions }, ...messages],
+            response_format: { type: 'json_schema', json_schema: format },
+            max_completion_tokens: 2048,
+          }
+        : {
+            model,
+            instructions,
+            input: messages,
+            store: false,
+            max_output_tokens: 800,
+            text: { format: { type: 'json_schema', ...format } },
+          };
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
         },
-        signal: AbortSignal.timeout(12_000),
-        body: JSON.stringify({
-          model,
-          instructions,
-          input: turns.map(({ role, content }) => ({ role, content })),
-          store: false,
-          max_output_tokens: 800,
-          text: {
-            format: {
-              type: 'json_schema',
-              name: 'comic_search_clues',
-              strict: true,
-              schema: {
-                type: 'object',
-                properties: {
-                  clues: {
-                    type: 'array',
-                    items: {
-                      type: 'object',
-                      properties: {
-                        text: { type: 'string' },
-                        uncertain: { type: 'boolean' },
-                      },
-                      required: ['text', 'uncertain'],
-                      additionalProperties: false,
-                    },
-                  },
-                  question: { type: 'string' },
-                },
-                required: ['clues', 'question'],
-                additionalProperties: false,
-              },
-            },
-          },
-        }),
+        signal: AbortSignal.timeout(20000),
+        body: JSON.stringify(body),
       });
 
       if (!response.ok) {
@@ -152,20 +165,10 @@ export class ComicChatService {
       }
 
       const payload = (await response.json()) as unknown;
-      const envelope = responseSchema.validate(payload);
-      if (envelope.error) throw new Error('Invalid response envelope');
-
-      const text = (
-        envelope.value as {
-          output: {
-            type: string;
-            content?: { type: string; text?: string }[];
-          }[];
-        }
-      ).output
-        .filter(({ type }) => type === 'message')
-        .flatMap(({ content }) => content ?? [])
-        .find(({ type }) => type === 'output_text')?.text;
+      const text = groqKey
+        ? (payload as { choices?: { message?: { content?: string } }[] } | null)
+            ?.choices?.[0]?.message?.content
+        : this.openAiText(payload);
       if (!text) throw new Error('Missing model output');
 
       const plan = cluePlanSchema.validate(JSON.parse(text) as unknown, {
@@ -181,6 +184,23 @@ export class ComicChatService {
         'Trợ lý đang bận. Bạn có thể gửi lại hoặc tìm truyện theo tên.',
       );
     }
+  }
+
+  private openAiText(payload: unknown) {
+    const envelope = responseSchema.validate(payload);
+    if (envelope.error) throw new Error('Invalid response envelope');
+
+    return (
+      envelope.value as {
+        output: {
+          type: string;
+          content?: { type: string; text?: string }[];
+        }[];
+      }
+    ).output
+      .filter(({ type }) => type === 'message')
+      .flatMap(({ content }) => content ?? [])
+      .find(({ type }) => type === 'output_text')?.text;
   }
 
   private async findCandidates(

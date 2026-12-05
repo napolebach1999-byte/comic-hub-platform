@@ -317,9 +317,9 @@ This project is for educational and portfolio purposes. Please review legal, cop
 
 ### Tìm truyện quên tên
 
-Mở `/hoi-ai` để tìm bằng hội thoại tiếng Việt. Trong môi trường backend đặt
+Bấm bong bóng chat ở góc dưới trang chủ hoặc mở `/hoi-ai`. Để dùng Groq, đặt `GROQ_API_KEY` và `GROQ_CHAT_MODEL=openai/gpt-oss-20b` ở backend. Khi có khóa Groq, hội thoại được gửi tới Groq. Chỉ cần khóa Groq để tìm bằng manh mối. Thêm `OPENAI_API_KEY` nếu muốn bật embedding. Để dùng OpenAI cho cả hội thoại, đặt
 `OPENAI_API_KEY` và `COMIC_CHAT_MODEL` (ví dụ `gpt-4.1-mini`).
-Nội dung các lượt chat gần nhất được gửi tới OpenAI để rút manh mối.
+Các lượt chat gần nhất được gửi tới nhà cung cấp hội thoại đã chọn.
 Tên, thể loại và giới thiệu công khai của truyện được gửi để tạo embedding.
 
 Dùng PostgreSQL 15 có pgvector như trong Docker Compose. Với database có sẵn,

@@ -69,6 +69,7 @@ export class ComicEmbeddingsService implements OnModuleInit, OnModuleDestroy {
   }
 
   async queryVector(input: string) {
+    if (!this.config.get<string>('OPENAI_API_KEY')) return null;
     try {
       return (await this.embed([input]))[0];
     } catch {
