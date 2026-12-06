@@ -94,8 +94,7 @@ const comics: SeedComic[] = [
     description:
       'Truyen demo dung de test luong doc truyen, chapter free va paid.',
     seoTitle: 'One Piece Demo - Doc truyen tranh online',
-    seoDescription:
-      'Doc One Piece Demo voi chapter mien phi va tra phi.',
+    seoDescription: 'Doc One Piece Demo voi chapter mien phi va tra phi.',
     thumbnail: 'https://placehold.co/400x600?text=One+Piece+Demo',
     status: ComicStatus.ONGOING,
     isPublic: true,
