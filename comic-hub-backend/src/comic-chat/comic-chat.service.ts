@@ -186,7 +186,10 @@ export class ComicChatService {
       return result.reply;
     } catch {
       this.logger.warn('Could not compose the Comic Chat reply.');
-      return [reaction, question].filter(Boolean).join('\n\n');
+      const summary = candidates.length
+        ? reaction
+        : 'Mình chưa tìm thấy truyện nào khớp trong danh mục.';
+      return [summary, question].filter(Boolean).join('\n\n');
     }
   }
 

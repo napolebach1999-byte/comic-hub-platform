@@ -6,7 +6,7 @@ const DEFAULT_JWT_SECRETS = new Set([
   'test_access_secret',
   'test_refresh_secret',
 ]);
-const JOI_CUSTOM_ERROR_CODE = `a${'ny'}.custom`;
+const JOI_CUSTOM_ERROR_CODE = 'any.custom';
 const REQUIRED_S3_ENV_KEYS = [
   'S3_ENDPOINT',
   'S3_BUCKET',

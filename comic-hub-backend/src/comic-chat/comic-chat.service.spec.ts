@@ -148,6 +148,21 @@ describe('ComicChatService replies', () => {
     });
   });
 
+  it('reports an empty catalog result if the reply provider is unavailable', async () => {
+    prisma.$queryRaw.mockResolvedValue([]);
+    jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValueOnce(groqResponse({ ...plan, question: '' }))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }));
+
+    await expect(
+      createService({ GROQ_API_KEY: 'test' }).reply([turn]),
+    ).resolves.toEqual({
+      reply: 'Mình chưa tìm thấy truyện nào khớp trong danh mục.',
+      candidates: [],
+    });
+  });
+
   it.each([
     ['hot', 'comic."viewTotal" DESC'],
     ['latest', 'comic."lastChapterAt" DESC NULLS LAST'],
