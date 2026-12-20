@@ -9,7 +9,6 @@ import {
   ReaderNavigation,
   getChapter,
 } from "@/features/reader";
-import { getAllComics, getComicDetail } from "@/features/comics";
 import { absoluteUrl, createOpenGraphImages } from "@/shared/seo/metadata";
 import { formatDate } from "@/shared/utils/format";
 
@@ -22,33 +21,7 @@ type ReaderPageProps = {
 
 export const revalidate = 120;
 
-export async function generateStaticParams() {
-  try {
-    const comics = await getAllComics();
-    const results = await Promise.allSettled(
-      comics.map((comic) => getComicDetail(comic.slug)),
-    );
 
-    const params: Array<{ slug: string; chapterNumber: string }> = [];
-
-    for (const result of results) {
-      if (result.status === "fulfilled") {
-        const comicDetail = result.value;
-        for (const chapter of comicDetail.chapters) {
-          params.push({
-            slug: comicDetail.slug,
-            chapterNumber: String(chapter.chapterNumber),
-          });
-        }
-      }
-    }
-
-    return params;
-  } catch (error) {
-    console.error("Failed to generate static params for reader pages:", error);
-    return [];
-  }
-}
 
 export async function generateMetadata({
   params,
