@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { usePublicSettings } from "@/features/system-settings/model/PublicSettingsProvider";
 
-const DEFAULT_SITE_NAME = "Comic Hub";
 const DEFAULT_SITE_DESCRIPTION =
   "Đọc truyện tranh online, cập nhật nhanh.";
 const DEFAULT_SUPPORT_EMAIL = "support@example.com";

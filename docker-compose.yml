@@ -2,11 +2,11 @@ version: '3.8'
 
 services:
   postgres:
-    image: postgres:15-alpine   # Sửa từ 16 thành 15
+    image: pgvector/pgvector:0.8.1-pg15   # Sửa từ 16 thành 15
     restart: always
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: abc130204
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD to the local database password}
       POSTGRES_DB: manga_db
     ports:
       - '5432:5432'
@@ -25,7 +25,7 @@ services:
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD to the local storage password}
     ports:
       - '9000:9000' # Port cho API
       - '9001:9001' # Port cho giao diện Web Console

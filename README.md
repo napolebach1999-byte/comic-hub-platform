@@ -209,6 +209,8 @@ Copy-Item comic-hub-backend/.env.production.example comic-hub-backend/.env.produ
 Copy-Item fe/.env.production.example fe/.env.production
 ```
 
+Đặt `POSTGRES_PASSWORD` trong môi trường Docker Compose, khớp mật khẩu trong `DATABASE_URL` của backend. Với volume có sẵn, dùng mật khẩu hiện tại của PostgreSQL.
+
 ### Step 2: Update env values
 
 Before starting Docker:
@@ -313,3 +315,24 @@ GitHub Actions is used to check:
 ## 12. License / Disclaimer
 
 This project is for educational and portfolio purposes. Please review legal, copyright, payment, and privacy requirements before using it in production.
+
+
+### Trợ lý tìm và khám phá truyện
+
+Bấm bong bóng chat ở góc dưới trang chủ hoặc mở `/hoi-ai`. Để dùng Groq, đặt `GROQ_API_KEY` và `GROQ_CHAT_MODEL=openai/gpt-oss-20b` ở backend. Khi có khóa Groq, hội thoại được gửi tới Groq. Chỉ cần khóa Groq để tìm bằng manh mối. Thêm `OPENAI_API_KEY` nếu muốn bật embedding. Để dùng OpenAI cho cả hội thoại, đặt
+`OPENAI_API_KEY` và `COMIC_CHAT_MODEL` (ví dụ `gpt-4.1-mini`).
+Các lượt chat gần nhất được gửi tới nhà cung cấp hội thoại đã chọn.
+Tên, thể loại và giới thiệu công khai của truyện được gửi để tạo embedding.
+Sau khi tra cứu, trợ lý dùng ngữ cảnh hội thoại và thông tin công khai của các truyện tìm được để viết lời đáp. Các thẻ kết quả lấy trực tiếp từ danh mục.
+
+Bạn có thể tìm theo tên truyện, tác giả, manh mối trong nội dung hoặc yêu cầu một danh sách, chẳng hạn “Cho mình truyện hành động đã full đang hot” hay “Có truyện nào mới cập nhật chương?”. Danh sách hot xếp theo tổng lượt xem. Bộ lọc thể loại và trạng thái có thể kết hợp với nhau. Chat hiển thị tối đa 5 truyện công khai cho mỗi lượt.
+
+Dùng PostgreSQL 15 có pgvector như trong Docker Compose. Với database có sẵn,
+sao lưu trước khi đổi image và giữ volume dữ liệu. Khởi động lại PostgreSQL,
+chạy `npx prisma migrate deploy` và `npx prisma generate` trong
+`comic-hub-backend`, rồi khởi động backend và frontend như bình thường.
+Backend tự lập chỉ mục theo lô 16 truyện bằng `text-embedding-3-small` (512 chiều)
+và kiểm tra thay đổi mỗi phút. Tìm kiếm từ khóa theo manh mối hoạt động trong lúc
+lập chỉ mục hoặc khi dịch vụ embedding gián đoạn. Ngưỡng cosine ban đầu là 0,4.
+
+Với Compose phát triển, đặt `POSTGRES_PASSWORD` và `MINIO_ROOT_PASSWORD` trong môi trường Compose, khớp với thông tin đăng nhập của volume đang dùng.

@@ -3,10 +3,11 @@
 /* eslint-disable @next/next/no-img-element */
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import {
   Menu,
+  MessageCircle,
   Search,
   X,
   User,
@@ -42,7 +43,6 @@ const WalletBadge = dynamic(
 );
 
 export function SiteHeader() {
-  const pathname = usePathname();
   const router = useRouter();
   const { isAuthenticated, isLoading, user, logout } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
@@ -85,12 +85,12 @@ export function SiteHeader() {
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4">
         {/* Left Section: Logo & Links */}
         <div className="flex items-center gap-8">
-          <Link href="/" prefetch={false} className="flex items-center gap-2.5 cursor-pointer group shrink-0">
+          <Link href="/" prefetch={false} className="flex items-center gap-1 sm:gap-2.5 cursor-pointer group shrink-0">
             <svg 
               width="48" 
               height="48" 
               viewBox="0 0 100 100" 
-              className="group-hover:rotate-90 transition-transform duration-500 ease-in-out drop-shadow-md shrink-0"
+              className="size-8 sm:size-12 group-hover:rotate-90 transition-transform duration-500 ease-in-out drop-shadow-md shrink-0"
             >
               {/* Nền tròn Đỏ chuẩn */}
               <circle cx="50" cy="50" r="36" fill="#E53935" />
@@ -108,7 +108,7 @@ export function SiteHeader() {
               <circle cx="50" cy="50" r="1.5" fill="#ffffff" />
             </svg>
 
-            <span className="font-extrabold text-3xl tracking-tighter ml-0.5 flex items-center select-none">
+            <span className="font-extrabold text-xl sm:text-3xl tracking-tighter ml-0.5 flex items-center select-none">
               <span className="bg-gradient-to-r from-zinc-950 via-zinc-800 to-zinc-700 dark:from-zinc-50 dark:via-zinc-200 dark:to-zinc-400 bg-clip-text text-transparent font-black tracking-tight">
                 Comic
               </span>
@@ -138,7 +138,16 @@ export function SiteHeader() {
         </div>
 
         {/* Right Section: Search & Actions */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1 sm:gap-3">
+          <Link
+            href="/hoi-ai"
+            prefetch={false}
+            aria-label="Tìm truyện quên tên"
+            title="Tìm truyện quên tên"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border hover:bg-muted"
+          >
+            <MessageCircle className="size-4" aria-hidden="true" />
+          </Link>
           {/* Desktop Search */}
           <form onSubmit={handleSubmit} className="relative hidden sm:block w-48 md:w-64 lg:w-72">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -288,7 +297,7 @@ export function SiteHeader() {
               <Link
                 href="/login"
                 prefetch={false}
-                className="rounded-full border border-border px-4 py-1.5 text-xs font-bold text-foreground transition hover:text-[#E53935] hover:border-[#E53935] hover:bg-[#E53935]/5"
+                className="whitespace-nowrap rounded-full border border-border px-2 sm:px-4 py-1.5 text-xs font-bold text-foreground transition hover:text-[#E53935] hover:border-[#E53935] hover:bg-[#E53935]/5"
               >
                 Đăng nhập
               </Link>

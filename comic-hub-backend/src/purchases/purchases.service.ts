@@ -1,3 +1,4 @@
+import { lockWallet } from '../prisma/lock-wallet';
 import {
   BadRequestException,
   Injectable,
@@ -20,6 +21,7 @@ export class PurchasesService {
         name: true,
         chapterNumber: true,
         price: true,
+        isPublic: true,
         deletedAt: true,
         comic: {
           select: {
@@ -33,6 +35,7 @@ export class PurchasesService {
 
     if (
       !chapter ||
+      !chapter.isPublic ||
       chapter.deletedAt !== null ||
       chapter.comic.deletedAt !== null ||
       !chapter.comic.isPublic
@@ -51,28 +54,15 @@ export class PurchasesService {
 
     try {
       return await this.prisma.$transaction(async (tx) => {
+        const user = await lockWallet(tx, userId);
         const existingPurchase = await this.findPurchase(userId, chapterId, tx);
 
         if (existingPurchase) {
           return {
             purchase: existingPurchase,
-            user: await this.findUserCoin(userId, tx),
+            user,
             transaction: null,
           };
-        }
-
-        const user = await tx.user.findUnique({
-          where: {
-            id: userId,
-          },
-          select: {
-            id: true,
-            coin: true,
-          },
-        });
-
-        if (!user) {
-          throw new NotFoundException('User not found');
         }
 
         if (user.coin < chapter.price) {
@@ -187,6 +177,7 @@ export class PurchasesService {
       select: {
         id: true,
         price: true,
+        isPublic: true,
         deletedAt: true,
         comic: {
           select: {
@@ -199,6 +190,7 @@ export class PurchasesService {
 
     if (
       !chapter ||
+      !chapter.isPublic ||
       chapter.deletedAt !== null ||
       chapter.comic.deletedAt !== null ||
       !chapter.comic.isPublic

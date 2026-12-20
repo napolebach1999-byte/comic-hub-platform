@@ -6,7 +6,7 @@ const DEFAULT_JWT_SECRETS = new Set([
   'test_access_secret',
   'test_refresh_secret',
 ]);
-const JOI_CUSTOM_ERROR_CODE = `a${'ny'}.custom`;
+const JOI_CUSTOM_ERROR_CODE = 'any.custom';
 const REQUIRED_S3_ENV_KEYS = [
   'S3_ENDPOINT',
   'S3_BUCKET',
@@ -64,6 +64,10 @@ export const envValidationSchema = Joi.object({
   SENTRY_TRACES_SAMPLE_RATE: Joi.number().min(0).max(1).default(0.1),
   SENTRY_PROFILES_SAMPLE_RATE: Joi.number().min(0).max(1).default(0),
   APP_VERSION: Joi.string().default('local'),
+  GROQ_API_KEY: Joi.string().trim().allow('').optional(),
+  GROQ_CHAT_MODEL: Joi.string().trim().allow('').optional(),
+  OPENAI_API_KEY: Joi.string().trim().allow('').optional(),
+  COMIC_CHAT_MODEL: Joi.string().trim().allow('').optional(),
   PAYOS_CLIENT_ID: Joi.string().allow('').optional(),
   PAYOS_API_KEY: Joi.string().allow('').optional(),
   PAYOS_CHECKSUM_KEY: Joi.string().allow('').optional(),

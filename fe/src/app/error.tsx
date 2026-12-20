@@ -19,15 +19,15 @@ export default function ErrorPage({
 
   return (
     <ErrorState
-      title="Khong tai duoc trang"
-      message="He thong dang gap loi tam thoi. Vui long thu lai."
+      title="Không tải được trang"
+      message="Bạn có thể thử tải lại trang."
       action={
         <div className="flex flex-wrap justify-center gap-2">
           <Button type="button" onClick={reset}>
-            Thu lai
+            Thử lại
           </Button>
           <Button asChild variant="outline">
-            <Link href="/">Ve trang chu</Link>
+            <Link href="/">Về trang chủ</Link>
           </Button>
         </div>
       }

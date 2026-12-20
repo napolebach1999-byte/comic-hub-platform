@@ -1,3 +1,4 @@
+import { lockWallet } from '../prisma/lock-wallet';
 import {
   BadGatewayException,
   BadRequestException,
@@ -157,9 +158,10 @@ export class PaymentsService {
         checkoutUrl: paymentLink.checkoutUrl,
       };
     } catch (error) {
-      await this.prisma.paymentOrder.update({
+      await this.prisma.paymentOrder.updateMany({
         where: {
           id: order.id,
+          status: { not: PaymentOrderStatus.PAID },
         },
         data: {
           status: PaymentOrderStatus.FAILED,
@@ -264,9 +266,10 @@ export class PaymentsService {
     }
 
     if (webhookData.amount !== order.amount) {
-      await this.prisma.paymentOrder.update({
+      await this.prisma.paymentOrder.updateMany({
         where: {
           id: order.id,
+          status: { not: PaymentOrderStatus.PAID },
         },
         data: {
           status: PaymentOrderStatus.FAILED,
@@ -306,6 +309,7 @@ export class PaymentsService {
   ) {
     try {
       await this.prisma.$transaction(async (tx) => {
+        const user = await lockWallet(tx, order.userId);
         const currentOrder = await tx.paymentOrder.findUnique({
           where: {
             id: order.id,
@@ -321,20 +325,6 @@ export class PaymentsService {
 
         if (!currentOrder || currentOrder.status === PaymentOrderStatus.PAID) {
           return;
-        }
-
-        const user = await tx.user.findUnique({
-          where: {
-            id: currentOrder.userId,
-          },
-          select: {
-            id: true,
-            coin: true,
-          },
-        });
-
-        if (!user) {
-          throw new NotFoundException('User not found');
         }
 
         const balanceBefore = user.coin;
@@ -393,9 +383,10 @@ export class PaymentsService {
         ? PaymentOrderStatus.CANCELLED
         : PaymentOrderStatus.FAILED;
 
-    await this.prisma.paymentOrder.update({
+    await this.prisma.paymentOrder.updateMany({
       where: {
         id: orderId,
+        status: { not: PaymentOrderStatus.PAID },
       },
       data: {
         status,
